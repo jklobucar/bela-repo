@@ -6,6 +6,10 @@ const BelaLocale = {
     'W · Pobjede': 'W · Wins',
     'L · Porazi': 'L · Losses',
     'WR% · Postotak pobjeda': 'WR% · Win rate',
+    'Odigrane partije': 'Parts played',
+    'Pobjede': 'Wins',
+    'Porazi': 'Losses',
+    'Postotak pobjeda': 'Win rate',
     'Tvoj profil bit će zamijenjen novim profilom Ja. Stari rezultati ostaju u povijesti.': 'Your profile will be replaced with a new Me profile. Past results remain in history.',
     'Avatar': 'Avatar',
     'Odaberi avatar': 'Choose an avatar',
@@ -89,6 +93,17 @@ const BelaLocale = {
     'Ova izmjena završila bi partiju prije zadnje runde. Prvo ukloni kasnije runde.': 'This change would end the part before the last round. Remove later rounds first.',
     'Nova partija': 'Next part',
     'Izlaz': 'Exit',
+    'Završi igru': 'Finish game',
+    'Gotovo': 'Done',
+    'Bodovi zvanja': 'Declaration points',
+    'Ukupno puta zvao': 'Total calls',
+    'Ukupno puta zvali smo': 'Total calls',
+    'Prošao': 'Passed',
+    'Pao': 'Failed',
+    'Rezultat igre': 'Game score',
+    '{name} je pobjedio cijelu igru': '{name} won the game',
+    '{name} su pobjedili cijelu igru': '{name} won the game',
+    'Igra je završila izjednačeno': 'The game ended in a tie',
     'Partija {n}': 'Part {n}',
     'Cilj partije (Do koliko se igra?)': 'Target score per part',
     'Osvojene partije': 'Parts won',
@@ -207,6 +222,9 @@ const glyphs = {
   history: '<rect x="5.5" y="2.5" width="15.5" height="19" rx="2.5"/><path d="M3 6.5h4M3 10.2h4M3 14h4M3 17.7h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="13.8" cy="12.4" r="4.7" fill="var(--surface)"/><path d="M13.8 9.6v3l2.2 1.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
   trophy: '<path d="M7 3h10v5.5c0 3.7-2 6.2-5 7.2-3-1-5-3.5-5-7.2zM11 15h2v3.8h4.5V21h-11v-2.2H11z"/><path d="M7 5H3c0 4.6 1.8 7 5.5 8.4M17 5h4c0 4.6-1.8 7-5.5 8.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m12 5.1 1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="var(--surface)"/>',
   plus: '<path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  sortBoth: '<path d="M12 4v16m-5-11 5-5 5 5M7 15l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  sortAsc: '<path d="M12 19V5m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  sortDesc: '<path d="M12 5v14m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   close: '<path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
   back: '<path d="m10 5-7 7 7 7h11V5zM12 9l5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'
 };
@@ -248,6 +266,9 @@ function defaultName(count, index) {
 function gameName(game, index) {
   const isDefault = game.defaultNames?.[index] ?? (game.names[index] === defaultNames(game.players)[index]);
   return isDefault ? defaultName(game.players, index) : game.names[index];
+}
+function sideName(game, index) {
+  return game.players === 4 ? t(index === 0 ? 'MI' : 'VI') : gameName(game,index);
 }
 function applyLanguage() {
   document.documentElement.lang = saved.language;
@@ -302,10 +323,12 @@ function applyTheme() {
   }
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-function modal(title, body, submit) {
+function modal(title, body, submit, headerAction = '') {
   stopAvatarCamera();
   const dialog = $('#dialog');
-  $('#dialogContent').innerHTML = `<h2 id="dialogTitle">${tx(title)}</h2><form id="modalForm">${body}</form>`;
+  $('#dialogContent').innerHTML = `<div class="modal-header"><h2 id="dialogTitle">${tx(title)}</h2>
+    <div class="modal-header-actions">${headerAction}<button type="button" class="modal-close" data-action="close" aria-label="${tx('Zatvori')}" title="${tx('Zatvori')}">${icon('close')}</button></div></div>
+    <form id="modalForm">${body}</form>`;
   dialog.setAttribute('aria-labelledby', 'dialogTitle');
   $('#modalForm').onsubmit = event => {
     event.preventDefault();
@@ -314,6 +337,15 @@ function modal(title, body, submit) {
   if (!dialog.open) dialog.showModal();
 }
 const closeModal = () => { stopAvatarCamera(); if ($('#dialog').open) $('#dialog').close(); };
+const clickedOutsideDialog = (dialog, event) => {
+  if (event.target !== dialog) return false;
+  const rect = dialog.getBoundingClientRect();
+  return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+};
+$('#dialog').addEventListener('click', event => { if (clickedOutsideDialog(event.currentTarget, event)) closeModal(); });
+$('#dialog').addEventListener('cancel', event => { event.preventDefault(); closeModal(); });
+$('#roundDialog').addEventListener('click', event => { if (clickedOutsideDialog(event.currentTarget, event)) closeRound(); });
+$('#roundDialog').addEventListener('cancel', event => { event.preventDefault(); closeRound(); });
 const modalActions = (label = 'Spremi') => `<div class="action-row"><button type="button" class="outline mini" data-action="close">${tx('Odustani')}</button><button type="submit" class="primary">${tx(label)}</button></div>`;
 function confirmAction(title, message, label, action) {
   modal(title, `<p>${tx(message)}</p>${modalActions(label)}`, () => { closeModal(); action(); });
@@ -408,12 +440,14 @@ function setupView() {
 function startDialog(reset = false) {
   const count = players;
   if (reset || selectedPlayers.length !== count) selectedPlayers = Array(count).fill('');
-  const fields = selectedPlayers.map((id,i) => {
-    const team = count === 4 ? `${tx('Ekipa')} ${Math.floor(i/2)+1} · ` : '';
-    return `<div class="input-group"><label for="slot${i}">${team}${tx('Igrač')} ${i+1}</label>
-      <div class="player-select-row"><select id="slot${i}" name="slot${i}" data-slot="${i}" required>${rosterOptions(id,'Odaberi')}</select>
-      <button type="button" class="outline mini" data-create-slot="${i}">${icon('plus')}<span>${tx('Stvori igrača')}</span></button></div></div>`;
-  }).join('');
+  const playerSelect = (i, ariaLabel = '') => `<div class="player-choice-control"><select class="player-choice-select" id="slot${i}" name="slot${i}" data-slot="${i}" aria-label="${ariaLabel || `${tx('Igrač')} ${i+1}`}" required>${rosterOptions(selectedPlayers[i],'Odaberi')}</select></div>`;
+  const fields = count === 4
+    ? `<div class="team-select-grid">${[0,2].map((first,team) => `<section class="team-select-card" aria-label="${tx(team === 0 ? 'MI' : 'VI')}">
+        <h3>${tx(team === 0 ? 'MI' : 'VI')}</h3><div class="team-select-slots">
+          ${[first,first+1].map(i => playerSelect(i, `${tx('Ekipa')} ${team+1} · ${tx('Igrač')} ${i+1}`)).join('')}
+        </div></section>`).join('')}</div>`
+    : selectedPlayers.map((_,i) => `<div class="input-group"><label for="slot${i}">${tx('Igrač')} ${i+1}</label>${playerSelect(i)}</div>`).join('');
+  const addPlayer = `<button type="button" class="player-create-quick" data-action="create-player-for-selection" aria-label="${tx('Stvori igrača')}" title="${tx('Stvori igrača')}">${icon('plus')}</button>`;
   modal('Odabir igrača', fields + modalActions('Otvori blok'), form => {
     const ids = Array.from({length:count}, (_,i) => String(form.get('slot'+i) || ''));
     selectedPlayers = ids;
@@ -426,7 +460,7 @@ function startDialog(reset = false) {
     saved.active = {id:makeId(), players:count, goal, names, playerIds, defaultNames:names.map(() => false),
       parts:[], rounds:[], finished:false, date:new Date().toISOString()};
     selectedPlayers = []; persist(); closeModal(); render();
-  });
+  }, addPlayer);
 }
 function playerDialog(id = '', slot = null, returnTo = '') {
   const existing = rosterPlayer(id);
@@ -446,7 +480,7 @@ function playerDialog(id = '', slot = null, returnTo = '') {
     player.name = name; player.avatar = avatar;
     persist();
     if (slot !== null) { selectedPlayers[slot] = player.id; startDialog(); }
-    else { closeModal(); render(); if (returnTo === 'settings') settings(); }
+    else { closeModal(); render(); if (returnTo === 'settings') settings(); else if (returnTo === 'selection') startDialog(); }
   });
   $('#playerName').addEventListener('input', event => event.target.setCustomValidity(''));
   bindAvatarEditor(avatar, value => { avatar = value; });
@@ -474,14 +508,14 @@ function gameView(game) {
       <button class="outline mini" data-action="new-game">${tx('IZAĐI')}</button></div>
     <div class="block-panel">
       <div class="scoreboard" style="--count:${game.names.length}">${game.names.map((name,i) => `<div class="board-cell color-${i} ${i === nextIndex ? 'is-next' : ''}" role="group"
-        aria-label="${esc(gameName(game,i))}, ${scores[i]} · ${tx(countLabel)}: ${wins[i]}${i === nextIndex ? tx(', sljedeći zove') : ''}">
+        aria-label="${esc(sideName(game,i))}, ${scores[i]} · ${tx(countLabel)}: ${wins[i]}${i === nextIndex ? tx(', sljedeći zove') : ''}">
         <span class="call-count" title="${tx(i === nextIndex ? 'Sljedeći zove' : countLabel)}"><span>${wins[i]}</span></span>
         <strong class="board-score">${scores[i]}</strong>
-        <span class="board-identity">${boardAvatars(game,i)}<span class="board-name">${esc(gameName(game,i))}</span></span></div>`).join('')}</div>
+        <span class="board-identity">${boardAvatars(game,i)}<span class="board-name">${esc(sideName(game,i))}</span></span></div>`).join('')}</div>
       ${!game.finished ? `<button class="add-round" data-action="add-round"><span class="round-plus">${icon('plus')}</span><span>${tx('Unos nove runde')}</span></button>` : ''}
       ${game.rounds.length ? `<div class="round-list" tabindex="0" role="region" aria-label="${tx('Prijašnje runde')}" data-count="${game.rounds.length}">${game.rounds.map((r,i) => `<button class="round-row" data-edit="${i}" aria-label="${tx('Uredi rundu {n}',{n:i+1})}">
-        ${scoreLine(game,r,i)}<span class="round-number">${i+1}</span>
-        <span class="round-detail">${Array.isArray(r) ? tx('Raniji unos') : r.belotWinner != null ? tx('Belot: {name}',{name:gameName(game,r.belotWinner)}) : tx('Zvao: {name}',{name:gameName(game,r.caller)})}</span></button>`).reverse().join('')}</div>` : ''}
+        ${game.names.length === 3 ? `<span class="round-number">${i+1}</span>${scoreLine(game,r,i)}` : `${scoreLine(game,r,i)}<span class="round-number">${i+1}</span>`}
+        <span class="round-detail">${Array.isArray(r) ? tx('Raniji unos') : r.belotWinner != null ? tx('Belot: {name}',{name:sideName(game,r.belotWinner)}) : tx('Zvao: {name}',{name:sideName(game,r.caller)})}</span></button>`).reverse().join('')}</div>` : ''}
     </div></section>`;
 }
 function roundWins(game) {
@@ -494,23 +528,48 @@ function roundWins(game) {
   });
   return wins;
 }
+function winnerStats(game, parts, winner) {
+  const stats = {declarationPoints:0, calls:0, passed:0, failed:0};
+  parts.forEach(part => (part.rounds || []).forEach(round => {
+    if (Array.isArray(round)) return;
+    const declarations = round.declarations?.[winner];
+    if (Array.isArray(declarations)) {
+      stats.declarationPoints += declarations.reduce((sum,declaration) => sum + (Number(declaration.value) || 0), 0);
+    }
+    if (round.caller !== winner) return;
+    stats.calls++;
+    const passed = typeof round.callPassed === 'boolean' ? round.callPassed : !!round.passed;
+    if (passed) stats.passed++; else stats.failed++;
+  }));
+  return stats;
+}
+function winnerStatsMarkup(game, stats) {
+  const totalCallsLabel = game.players === 4 ? 'Ukupno puta zvali smo' : 'Ukupno puta zvao';
+  return `<div class="winner-stats" aria-label="${tx('Statistika partije')}">
+    <div class="winner-stat declaration-points"><strong>${stats.declarationPoints}</strong><span>${tx('Bodovi zvanja')}</span></div>
+    <div class="winner-call-stat">
+      <div class="winner-call-total"><span>${tx(totalCallsLabel)}</span><strong>${stats.calls}</strong></div>
+      <div class="winner-call-breakdown">
+        <div class="winner-stat"><strong>${stats.passed}</strong><span>${tx('Prošao')}</span></div>
+        <div class="winner-stat"><strong>${stats.failed}</strong><span>${tx('Pao')}</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+function confettiMarkup() {
+  return `<div class="winner-confetti" aria-hidden="true">${Array.from({length:20}, () => '<span></span>').join('')}</div>`;
+}
 function showPartWinner() {
   const game = saved.active;
   const winner = BelaRules.winner(game);
   if (winner < 0) return;
-  const rounds = game.rounds.filter(round => !Array.isArray(round));
-  const declarations = rounds.reduce((sum,round) => sum + (Array.isArray(round.declarations?.[winner]) ? round.declarations[winner].length : 0), 0);
-  const calls = rounds.filter(round => round.caller === winner).length;
+  const stats = winnerStats(game, [{rounds:game.rounds}], winner);
   const dialog = $('#winnerDialog');
-  dialog.innerHTML = `<div class="part-winner"><div class="winner-trophy" aria-hidden="true">${icon('trophy')}</div>
-    <h2 id="winnerTitle">${tx(game.players === 4 ? '{name} su pobjedili' : '{name} je pobjedio',{name:gameName(game,winner)})}</h2>
-    <div class="winner-stats" aria-label="${tx('Statistika partije')}">
-      <div class="winner-stat"><strong>${declarations}</strong><span>${tx('Zvanja')}</span></div>
-      <div class="winner-stat"><strong>${game.rounds.length}</strong><span>${tx('Odigrane runde')}</span></div>
-      <div class="winner-stat"><strong>${calls}</strong><span>${tx(game.players === 4 ? 'Zvali smo' : 'Zvao je')}</span></div>
-    </div>
+  dialog.innerHTML = `${confettiMarkup()}<div class="part-winner"><div class="winner-trophy" aria-hidden="true">${icon('trophy')}</div>
+      <h2 id="winnerTitle">${tx(game.players === 4 ? '{name} su pobjedili' : '{name} je pobjedio',{name:sideName(game,winner)})}</h2>
+    ${winnerStatsMarkup(game,stats)}
     <div class="winner-actions"><button class="primary" data-action="next-part">${tx('Nova partija')}</button>
-    <button class="outline" data-action="finish-series">${tx('Izlaz')}</button></div></div>`;
+    <button class="outline" data-action="finish-series">${tx('Završi igru')}</button></div></div>`;
   if (!dialog.open) dialog.showModal();
 }
 function nextPart() {
@@ -523,13 +582,37 @@ function nextPart() {
 }
 function finishSeries() {
   const game = saved.active;
+  let finalSummary = null;
   if (game) {
     const parts = BelaRules.completedParts(game);
-    if (parts.length) archive({...game, parts, rounds: [], finished: true, seriesEnded: true});
+    if (parts.length) {
+      finalSummary = {game, parts};
+      archive({...game, parts, rounds: [], finished: true, seriesEnded: true});
+    }
   }
   if ($('#winnerDialog').open) $('#winnerDialog').close();
   saved.active = null; goal = defaultGoal(players); presetGoal = goal; customGoal = ''; tab = 'new';
   persist(); render(); window.scrollTo(0,0);
+  if (finalSummary) showSeriesWinner(finalSummary.game,finalSummary.parts);
+}
+function showSeriesWinner(game, parts) {
+  const wins = BelaRules.partWins(game,parts);
+  const highest = Math.max(...wins);
+  const leaders = wins.map((score,index) => score === highest ? index : -1).filter(index => index >= 0);
+  const tied = leaders.length !== 1;
+  const winner = leaders[0];
+  const title = tied ? tx('Igra je završila izjednačeno') :
+    tx(game.players === 4 ? '{name} su pobjedili cijelu igru' : '{name} je pobjedio cijelu igru',{name:sideName(game,winner)});
+  const dialog = $('#winnerDialog');
+  const statsPanels = leaders.map(index => `<section class="series-winner-stats">
+    ${tied ? `<h3>${esc(sideName(game,index))}</h3>` : ''}${winnerStatsMarkup(game,winnerStats(game,parts,index))}
+  </section>`).join('');
+  dialog.innerHTML = `${confettiMarkup()}<div class="part-winner series-winner"><div class="winner-trophy" aria-hidden="true">${icon('trophy')}</div>
+    <h2 id="winnerTitle">${title}</h2>
+    <p class="winner-final-score">${tx('Rezultat igre')} <strong>${wins.join(' : ')}</strong></p>
+    ${statsPanels}
+    <div class="winner-actions"><button class="primary" data-action="close-series-summary">${tx('Gotovo')}</button></div></div>`;
+  dialog.showModal();
 }
 function filterButton(active = false) {
   return `<button class="outline filter-button ${active ? 'filter-active' : ''}" data-action="open-filters">${icon('filter')}${tx('Filtri')}</button>`;
@@ -626,21 +709,26 @@ function sortedPlayers() {
   });
 }
 function playersView() {
-  return `<section class="overview-page"><div class="page-heading"><h2 class="section-heading">${tx('Statistika')}</h2></div>
+  return `<section class="overview-page players-view"><div class="page-heading"><h2 class="section-heading">${tx('Statistika')}</h2></div>
     <button class="primary create-player-top" data-action="create-player">${icon('plus')}${tx('Stvori novog igrača')}</button>
     ${statsTable(sortedPlayers(), saved.history, true)}</section>`;
 }
 function profileDialog(id) {
   const p = rosterPlayer(id);
   if (!p) return;
-  modal('Detalji igrača', `<div class="profile-details"><h3>${esc(p.name)}</h3>
-    ${avatarMarkup(p.avatar, 'profile-avatar')}
-    ${statsTable([p], saved.history)}
-    <div class="roster-actions">
-      <button type="button" class="outline mini" data-player-history="${esc(id)}">${tx('Pregledaj povijest')}</button>
-      <button type="button" class="outline mini" data-player-stats="${esc(id)}">${tx('Pregledaj statistiku')}</button>
-      <button type="button" class="outline mini" data-edit-player="${esc(id)}">${tx('Uredi')}</button>
-    </div></div><div class="action-row"><button type="button" class="outline mini" data-action="close">${tx('Zatvori')}</button></div>`);
+  const summary = playerSummary(p.id, saved.history);
+  const losses = summary.parts - summary.partWins;
+  const percentage = summary.parts ? new Intl.NumberFormat(locale(), {maximumFractionDigits:1}).format(summary.partWins / summary.parts * 100) : '0';
+  const metrics = [['GP',summary.parts,'Odigrane partije'],['W',summary.partWins,'Pobjede'],['L',losses,'Porazi'],['WR%',`${percentage}%`,'Postotak pobjeda']];
+  modal('Detalji igrača', `<div class="profile-details">
+    <div class="profile-identity">${avatarMarkup(p.avatar, 'profile-avatar')}<h3>${esc(p.name)}</h3></div>
+    <div class="profile-stat-grid">${metrics.map(([code,value,label]) => `<div class="profile-stat-card">
+      <span class="profile-stat-code">${code}</span><strong>${value}</strong><small>${tx(label)}</small>
+    </div>`).join('')}</div>
+    <div class="profile-actions">
+      <button type="button" class="outline profile-action" data-player-history="${esc(id)}">${icon('history')}<span>${tx('Povijest')}</span></button>
+      <button type="button" class="primary profile-action" data-edit-player="${esc(id)}">${icon('pencil')}<span>${tx('Uredi')}</span></button>
+    </div></div>`);
 }
 function deletePlayer(id) {
   const p = rosterPlayer(id);
@@ -669,8 +757,9 @@ function statsTable(profiles, games, editable = false) {
   const headers = headings.map(([key,label]) => {
     const active = playerSort.key === key;
     const sort = active ? (playerSort.direction === 'asc' ? 'ascending' : 'descending') : 'none';
+    const indicator = active ? icon(playerSort.direction === 'asc' ? 'sortAsc' : 'sortDesc') : icon('sortBoth');
     return editable ? `<th scope="col" aria-sort="${sort}"><button class="sort-heading" data-sort="${key}"
-      aria-label="${tx('Sortiraj')} · ${tx(label)}">${tx(label)} <span aria-hidden="true">${active ? (playerSort.direction === 'asc' ? '↑' : '↓') : '↕'}</span></button></th>` :
+      aria-label="${tx('Sortiraj')} · ${tx(label)}"><span>${tx(label)}</span><span class="sort-indicator">${indicator}</span></button></th>` :
       `<th scope="col">${tx(label)}</th>`;
   }).join('');
   return `<div class="stats-table-wrap"><table class="stats-table">
@@ -704,7 +793,7 @@ function settings() {
       <button type="button" class="outline mini setting-name" data-action="edit-me">${esc(rosterPlayer(saved.meId)?.name || '')} ${icon('pencil')}</button></div>
     ${settingRow('theme','Tema',['light','dark'],['Svijetlo','Tamno'],theme,true)}
     ${settingRow('language','Jezik',['hr','en'],['Hrvatski','English'],saved.language)}
-    </div><div class="action-row"><button type="button" class="outline mini" data-action="close">${tx('Zatvori')}</button></div>`);
+    </div>`);
 }
 function archive(game) {
   saved.history = [JSON.parse(JSON.stringify(game)), ...saved.history.filter(g => g.id !== game.id)];
@@ -791,9 +880,9 @@ function renderRound() {
     <div class="entry-players ${game.players !== 3 ? 'has-caller' : ''}" style="--count:${game.names.length}">${game.names.map((name,i) => {
       const value = values[i];
       return `<div class="entry-player color-${i} ${entryPlayer === i ? 'focused' : ''}">
-        ${game.players !== 3 ? `<button type="button" class="caller-mark ${draft.caller === i ? 'chosen' : ''}" data-caller="${i}" aria-label="${tx('Zvao: {name}',{name:gameName(game,i)})}" aria-pressed="${draft.caller === i}">${icon('speaking')}</button>` : ''}
+        ${game.players !== 3 ? `<button type="button" class="caller-mark ${draft.caller === i ? 'chosen' : ''}" data-caller="${i}" aria-label="${tx('Zvao: {name}',{name:sideName(game,i)})}" aria-pressed="${draft.caller === i}">${icon('speaking')}</button>` : ''}
         <button class="entry-select" data-entry-player="${i}" aria-pressed="${entryPlayer === i}">
-          <span class="entry-name">${esc(gameName(game,i))}</span><strong>${value === null || value < 0 ? '—' : value}</strong>
+          <span class="entry-name">${esc(sideName(game,i))}</span><strong>${value === null || value < 0 ? '—' : value}</strong>
         </button>
       </div>`;
     }).join('')}</div>
@@ -809,7 +898,7 @@ function renderRound() {
     ${values.some(n => n !== null && n > BelaRules.MAX_CARD_POINTS) ? `<p class="error-text">${tx('Najviše 162 boda za karte.')}</p>` : ''}
     ${draftError ? `<p class="error-text" role="alert">${tx(draftError)}</p>` : ''}
     ${result ? `<div class="calculation"><span>${callResult ? (callResult.passed ? tx('Zvanje prolazi') : tx('Zvanje pada')) : ''}
-      ${belot ? `<small>${tx('Belot')} · ${esc(gameName(game,draft.belotWinner))}</small>` : ''}</span>
+      ${belot ? `<small>${tx('Belot')} · ${esc(sideName(game,draft.belotWinner))}</small>` : ''}</span>
       <strong>${(belotScores || result.awarded).join(' : ')}</strong></div>` : ''}
     <button class="primary save-round" data-action="save-round" ${callerChosen && (valid || belot) && !draftError ? '' : 'disabled'}>${tx('Unesi')}</button>
     ${editing >= 0 && editing === game.rounds.length-1 ? `<button class="delete-round" data-action="delete-round">${tx('Ukloni zadnju rundu')}</button>` : ''}
@@ -920,28 +1009,24 @@ function showHistory(index) {
   const game = saved.history[index];
   if (!game) return;
   const parts = BelaRules.completedParts(game);
+  const partCards = parts.map((part,p) => {
+    const partGame = {...game,rounds:part.rounds};
+    const totals = BelaRules.totals(partGame).join(' : ');
+    const rounds = part.rounds.map((round,i) => historyRoundDetail(partGame,round,i)).join('');
+    return `<details class="history-part"><summary class="history-part-summary">
+      <span class="history-part-label"><strong>${tx('Partija {n}',{n:p+1})}</strong><span>${esc(gameName(game,part.winner))}</span></span>
+      <strong class="history-part-score">${totals}</strong>
+    </summary><div class="history-part-rounds">${rounds}</div></details>`;
+  }).join('');
   modal('Detalji igre', `<p class="small">${tx('Cilj {n} bodova',{n:game.goal})} · ${game.names.map((_,i) => esc(gameName(game,i))).join(' · ')}</p>
     <p><strong>${tx('Rezultat u partijama')} · ${BelaRules.partWins(game,parts).join(' : ')}</strong></p>
-    <div class="history-details">${parts.map((part,p) => `<section class="history-part"><h3>${tx('Partija {n}',{n:p+1})} · ${esc(gameName(game,part.winner))}</h3>
-      <p class="small">${tx('Bodovi')} · ${BelaRules.totals({...game,rounds:part.rounds}).join(' : ')}</p>
-      ${part.rounds.map((round,i) => historyRoundDetail({...game,rounds:part.rounds},round,i)).join('')}</section>`).join('')}</div>
-    <div class="action-row"><button type="button" class="primary" data-action="close">${tx('Zatvori')}</button></div>`, closeModal);
+    <div class="history-details">${partCards}</div>`);
 }
 function historyRoundDetail(game, round, index) {
   const legacy = Array.isArray(round);
   const scores = !legacy && round.belotWinner != null ? BelaRules.totals({...game,rounds:game.rounds.slice(0,index+1)}) : BelaRules.awarded(round);
   return `<div class="history-round"><div class="row"><strong>${tx('Runda {n}',{n:index+1})}</strong><strong>${scores.join(' : ')}</strong></div>
-    ${!legacy && round.belotWinner != null ? `<p class="small">${tx('Belot: {name}',{name:gameName(game,round.belotWinner)})}</p>` :
-      !legacy && Number.isInteger(round.caller) ? `<p class="small">${tx('Zvao: {name}',{name:gameName(game,round.caller)})}${round.passed ? '' : ' · '+tx('Pad')}</p>` : ''}
-    ${game.names.map((_,i) => {
-      const declarations = !legacy ? round.declarations?.[i] || [] : [];
-      const cards = !legacy ? round.cards?.[i] : null;
-      const inputs = [];
-      if (cards != null && round.belotWinner == null) inputs.push(`${tx('Karte')} ${cards}`);
-      if (declarations.length) inputs.push(`${tx('Zvanja')} ${declarations.map(d => tx(d.label)).join(', ')}`);
-      return `<div class="history-player"><span>${esc(gameName(game,i))}</span><span>${scores[i] ?? 0}</span></div>
-        ${inputs.length ? `<p class="small history-inputs">${inputs.join(' · ')}</p>` : ''}`;
-    }).join('')}</div>`;
+    ${game.names.map((_,i) => `<div class="history-player"><span>${esc(gameName(game,i))}</span><span>${scores[i] ?? 0}</span></div>`).join('')}</div>`;
 }
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
@@ -1004,6 +1089,11 @@ document.addEventListener('click', event => {
   }
   switch (data.action) {
     case 'close': closeModal(); break;
+    case 'create-player-for-selection': {
+      const emptySlot = selectedPlayers.findIndex(id => !id);
+      playerDialog('', emptySlot < 0 ? null : emptySlot, 'selection');
+      break;
+    }
     case 'create-player': playerDialog(); break;
     case 'edit-me': playerDialog(saved.meId, null, 'settings'); break;
     case 'back-to-settings': settings(); break;
@@ -1033,6 +1123,7 @@ document.addEventListener('click', event => {
     case 'show-winner': showPartWinner(); break;
     case 'next-part': nextPart(); break;
     case 'finish-series': finishSeries(); break;
+    case 'close-series-summary': if ($('#winnerDialog').open) $('#winnerDialog').close(); break;
     case 'new-game': {
       if (saved.active && !saved.active.finished) {
         confirmAction('Završiti igru?', 'Trenutna partija bit će uklonjena. Osvojene partije ostaju spremljene.', 'Izlaz', finishSeries);
