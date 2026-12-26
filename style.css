@@ -415,15 +415,19 @@ dialog h2 { font-size: var(--title); line-height: 1.2; margin-bottom: 12px; lett
   position: relative; display: flex; align-items: center; justify-content: space-between;
   width: 48px; height: 28px; flex: none; padding: 3px; border: 1px solid var(--control-line);
   border-radius: 20px; background: var(--surface-soft); color: var(--muted);
+  transition: background-color 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
 }
+.setting-switch[aria-checked="true"] { background: var(--selected); border-color: var(--red); box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 12%, transparent); }
 .setting-switch.illustrated { width: 64px; height: 32px; }
-.switch-thumb { position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); }
+.switch-thumb { position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); box-shadow: 0 1px 3px #0003; transition: transform 280ms cubic-bezier(.2,.75,.25,1), background-color 200ms ease, box-shadow 200ms ease; }
 .illustrated .switch-thumb { width: 24px; height: 24px; }
 .setting-switch[aria-checked="true"] .switch-thumb { left: auto; right: 3px; }
-.switch-icon { width: 20px; height: 20px; }
+.switch-icon { display: grid; place-items: center; width: 20px; height: 20px; transition: opacity 180ms ease, transform 240ms cubic-bezier(.2,.75,.25,1), color 180ms ease; }
 .switch-icon svg { width: 100%; height: 100%; }
 .illustrated[aria-checked="false"] .switch-icon:first-child,
-.illustrated[aria-checked="true"] .switch-icon:nth-child(2) { visibility: hidden; }
+.illustrated[aria-checked="true"] .switch-icon:nth-child(2) { opacity: 0; transform: scale(.65) rotate(-18deg); }
+.setting-option { transition: color 180ms ease, transform 220ms cubic-bezier(.2,.75,.25,1); }
+.setting-option.is-selected { transform: translateY(-1px) scale(1.03); }
 @media (max-width: 380px) {
   .setting-choices { gap: 5px; }
   .setting-option { font-size: 13px; }
@@ -834,6 +838,10 @@ body.history-view .page-heading { flex: none; }
 body.history-view #historyResults { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; padding-top: 2px; }
 body.history-view .history-day h3 { position: sticky; top: 0; z-index: 1; margin: 0 0 8px; padding: 6px 0; background: var(--bg); }
 body.history-view .history-day + .history-day { margin-top: 12px; }
+body.history-view .history-day h3 {
+  width: fit-content; max-width: 100%; padding: 6px 0;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
 @media (max-height: 540px) {
   body.playing .shell { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: calc(var(--nav-height) + 18px + env(safe-area-inset-bottom)); }
   body.playing .masthead, body.playing .block-heading { margin-bottom: 8px; }
@@ -897,11 +905,19 @@ body.history-view .history-day + .history-day { margin-top: 12px; }
   .players-view .stats-table th:first-child { width: 40%; min-width: 0; white-space: normal; }
   .players-view .stats-table th:not(:first-child) { width: 15%; min-width: 0; }
   .players-view .stats-table th, .players-view .stats-table td { padding: 9px 3px; font-size: clamp(11px, 3.2vw, 14px); }
-  .players-view .table-player { display: grid; grid-template-columns: 24px minmax(0,1fr) 22px; gap: 3px; }
+  .players-view .table-player { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 7px; }
   .players-view .table-player .avatar { width: 24px; height: 24px; }
   .players-view .table-player-name { display: block; width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: clamp(11px, 3.2vw, 14px); }
-  .players-view .table-player .delete-player { width: 22px; height: 22px; padding: 0; }
-  .players-view .table-player .delete-player svg { width: 14px; height: 14px; }
+  .players-view .stats-table th:first-child { padding-left: 14px; }
   .players-view .sort-heading { gap: 2px; }
   .players-view .sort-indicator, .players-view .sort-indicator svg { width: 13px; height: 13px; }
+}
+.table-player { grid-template-columns: 30px minmax(0,1fr); gap: 10px; }
+.players-view .stats-table th:first-child { padding-left: 18px; }
+.profile-delete { width: 38px; height: 38px; color: #fff; background: var(--red); }
+.profile-delete:hover, .profile-delete:focus-visible { color: #fff; background: color-mix(in srgb, var(--red) 82%, #000); }
+.profile-delete svg { width: 18px; height: 18px; }
+@media (max-width: 600px) {
+  .players-view .table-player { grid-template-columns: 24px minmax(0,1fr); gap: 7px; }
+  .players-view .stats-table th:first-child { padding-left: 14px; }
 }

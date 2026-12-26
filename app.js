@@ -461,6 +461,15 @@ function startDialog(reset = false) {
       parts:[], rounds:[], finished:false, date:new Date().toISOString()};
     selectedPlayers = []; persist(); closeModal(); render();
   }, addPlayer);
+  syncSelectedPlayerOptions();
+}
+function syncSelectedPlayerOptions() {
+  document.querySelectorAll('#dialog [data-slot]').forEach(select => {
+    const slot = Number(select.dataset.slot);
+    [...select.options].forEach(option => {
+      option.disabled = !!option.value && selectedPlayers.some((id, index) => index !== slot && id === option.value);
+    });
+  });
 }
 function playerDialog(id = '', slot = null, returnTo = '') {
   const existing = rosterPlayer(id);
@@ -728,7 +737,7 @@ function profileDialog(id) {
     <div class="profile-actions">
       <button type="button" class="outline profile-action" data-player-history="${esc(id)}">${icon('history')}<span>${tx('Povijest')}</span></button>
       <button type="button" class="primary profile-action" data-edit-player="${esc(id)}">${icon('pencil')}<span>${tx('Uredi')}</span></button>
-    </div></div>`);
+    </div></div>`, null, p.id === saved.meId ? '' : `<button type="button" class="delete-player profile-delete" data-delete-player="${esc(p.id)}" aria-label="${tx('Izbriši')} · ${esc(p.name)}" title="${tx('Izbriši')}">${icon('trash')}</button>`);
 }
 function deletePlayer(id) {
   const p = rosterPlayer(id);
@@ -749,7 +758,6 @@ function statsTable(profiles, games, editable = false) {
     const name = editable ? `<div class="table-player">
       ${avatarMarkup(p.avatar)}
       <button class="table-player-name" data-profile="${esc(p.id)}">${esc(p.name)}${p.id === saved.meId ? ` (${tx('Ja')})` : ''}</button>
-      ${p.id !== saved.meId ? `<button class="delete-player" data-delete-player="${esc(p.id)}" aria-label="${tx('Izbriši')} · ${esc(p.name)}" title="${tx('Izbriši')}">${icon('trash')}</button>` : ''}
       </div>` : esc(p.name);
     return `<tr><th scope="row">${name}</th><td>${parts}</td><td>${partWins}</td><td>${losses}</td><td>${percentage}%</td></tr>`;
   }).join('');
@@ -1038,9 +1046,22 @@ document.addEventListener('click', event => {
     const values = key === 'theme' ? ['light','dark'] : ['hr','en'];
     const current = key === 'theme' ? document.documentElement.dataset.theme : saved.language;
     saved[key] = data.toggle ? values[1 - values.indexOf(current)] : data.value;
-    applyTheme(); applyLanguage(); persist(); render(); settings();
-    const target = data.toggle ? $(`[data-setting="${key}"][data-toggle]`) : $(`[data-setting="${key}"][data-value="${saved[key]}"]`);
-    target?.focus(); return;
+    applyTheme(); applyLanguage(); persist(); render();
+    const switchControl = $(`#dialog [data-setting="${key}"][data-toggle]`);
+    switchControl?.setAttribute('aria-checked', String(saved[key] === values[1]));
+    document.querySelectorAll(`#dialog [data-setting="${key}"][data-value]`).forEach(option => {
+      const selected = option.dataset.value === saved[key];
+      option.classList.toggle('is-selected', selected);
+      option.setAttribute('aria-pressed', String(selected));
+    });
+    const targetSelector = data.toggle ? `[data-setting="${key}"][data-toggle]` : `[data-setting="${key}"][data-value="${saved[key]}"]`;
+    if (key === 'language') {
+      setTimeout(() => {
+        if (!$('#dialog').open) return;
+        settings(); $(`#dialog ${targetSelector}`)?.focus();
+      }, 300);
+    } else $(`#dialog ${targetSelector}`)?.focus();
+    return;
   }
   if (button.id === 'settingsButton') { settings(); return; }
   if (data.tab) {
@@ -1133,7 +1154,11 @@ document.addEventListener('click', event => {
   }
 });
 document.addEventListener('change', event => {
-  if (event.target.dataset.slot !== undefined) { selectedPlayers[Number(event.target.dataset.slot)] = event.target.value; return; }
+  if (event.target.dataset.slot !== undefined) {
+    selectedPlayers[Number(event.target.dataset.slot)] = event.target.value;
+    syncSelectedPlayerOptions();
+    return;
+  }
 
 });
 document.addEventListener('input', event => {
