@@ -820,7 +820,7 @@ function openRound(index = -1) {
     manual: [0,1],
     belotWinner: old.partWinner ?? old.gameWinner ?? old.belotWinner ?? null
   } : {
-    cards: Array(count).fill(''),
+    cards: Array(count).fill(game.players === 2 ? '0' : ''),
     declarations: Array.from({length: count}, () => []),
     caller: game.players === 3 ? BelaRules.callerFor(game, index < 0 ? game.rounds.length : index) : null,
     source: 0,
@@ -873,24 +873,18 @@ function renderRound() {
   const callerChosen = game.players === 3 || Number.isInteger(draft.caller);
   const roundNumber = editing >= 0 ? editing + 1 : game.rounds.length + 1;
   const belot = draft.belotWinner !== null;
-  const callResult = valid && callerChosen ? BelaRules.calculate(game.players, values, draft.declarations, draft.caller) : null;
-  const result = belot ? BelaRules.belotResult(game.names.length, draft.belotWinner) :
-    callResult;
-  const belotScores = belot ? BelaRules.totals({...game, rounds:game.rounds.filter((_,i) => i !== editing)}) : null;
-  if (belotScores) belotScores[draft.belotWinner] = game.goal;
   const legacy = editing >= 0 && Array.isArray(game.rounds[editing]);
   dialog.setAttribute('aria-label', t(editing < 0 ? 'Nova runda' : 'Uredi rundu'));
   dialog.innerHTML = `<div class="round-sheet">
     <div class="sheet-header"><div><h2>${tx(editing < 0 ? 'Nova runda' : 'Uredi rundu')} <span class="sheet-number">${roundNumber}</span></h2></div>
       <button class="icon-button" data-action="close-round" aria-label="${tx('Zatvori')}">${icon('close')}</button></div>
     ${legacy ? `<p class="notice">${tx('Ova runda ima raniji unos. Za zamjenu unesi karte i zvanja ponovno.')}</p>` : ''}
-    ${game.players !== 3 ? `<p class="caller-prompt" id="callerPrompt">${tx('Tko je zvao?')}</p>` : ''}
     <div class="entry-players ${game.players !== 3 ? 'has-caller' : ''}" style="--count:${game.names.length}">${game.names.map((name,i) => {
       const value = values[i];
       return `<div class="entry-player color-${i} ${entryPlayer === i ? 'focused' : ''}">
         ${game.players !== 3 ? `<button type="button" class="caller-mark ${draft.caller === i ? 'chosen' : ''}" data-caller="${i}" aria-label="${tx('Zvao: {name}',{name:sideName(game,i)})}" aria-pressed="${draft.caller === i}">${icon('speaking')}</button>` : ''}
         <button class="entry-select" data-entry-player="${i}" aria-pressed="${entryPlayer === i}">
-          <span class="entry-name">${esc(sideName(game,i))}</span><strong>${value === null || value < 0 ? '—' : value}</strong>
+          <span class="entry-name">${esc(sideName(game,i))}</span><strong>${value === null ? 0 : value < 0 ? '—' : value}</strong>
         </button>
       </div>`;
     }).join('')}</div>
@@ -905,9 +899,6 @@ function renderRound() {
     ${!valid && [3,4].includes(game.players) && values.some(n => n !== null && n < 0) ? `<p class="error-text">${tx('Zbroj karata ne može biti veći od 162.')}</p>` : ''}
     ${values.some(n => n !== null && n > BelaRules.MAX_CARD_POINTS) ? `<p class="error-text">${tx('Najviše 162 boda za karte.')}</p>` : ''}
     ${draftError ? `<p class="error-text" role="alert">${tx(draftError)}</p>` : ''}
-    ${result ? `<div class="calculation"><span>${callResult ? (callResult.passed ? tx('Zvanje prolazi') : tx('Zvanje pada')) : ''}
-      ${belot ? `<small>${tx('Belot')} · ${esc(sideName(game,draft.belotWinner))}</small>` : ''}</span>
-      <strong>${(belotScores || result.awarded).join(' : ')}</strong></div>` : ''}
     <button class="primary save-round" data-action="save-round" ${callerChosen && (valid || belot) && !draftError ? '' : 'disabled'}>${tx('Unesi')}</button>
     ${editing >= 0 && editing === game.rounds.length-1 ? `<button class="delete-round" data-action="delete-round">${tx('Ukloni zadnju rundu')}</button>` : ''}
   </div>`;
