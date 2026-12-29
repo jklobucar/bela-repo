@@ -884,7 +884,6 @@ body.history-view .history-day h3 {
   .error-text { margin-top: 5px; font-size: 13px; }
 }
 @media (max-width: 480px) and (max-height: 700px) {
-  .round-dialog { }
   .round-sheet { padding-top: 10px; }
   .caller-prompt { margin-bottom: 12px; }
   .entry-players { margin-top: 5px; }
