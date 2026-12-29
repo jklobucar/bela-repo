@@ -24,9 +24,9 @@ Za korištenje na telefonu mapu možeš objaviti na statičnom web hostingu. Nek
 
 Za sve formate pozivatelj prolazi kada ima barem jedan bod više od svih ostalih zajedno. Uspoređuju se karte i zvanja. Izjednačenje znači pad. Pojedinačni unos karata ograničen je na 162 boda, a zvanja se dodaju zasebno.
 
-- Za dva igrača pozivatelj na padu dobiva 0, a drugi zadržava svoje bodove.
+- Za dva igrača pozivatelj na padu dobiva 0, a protivnik dobiva sve bodove runde: karte i zvanja. Ukupan zbroj računa se iz unosa, pa nije fiksno zaokružen na 162.
 - Za tri igrača redoslijed zvanja ide od prvog do trećeg igrača. Unesi karte za bilo koja dva igrača. Bodovi preostalog igrača računaju se kao 162 umanjeno za njihova dva unosa. Na padu pozivatelj dobiva 0, a ostali zadržavaju svoje bodove.
-- Za četiri igrača boduju se dvije ekipe. Unos karata jedne ekipe automatski izračunava drugu do 162. Dodirom druge ekipe možeš promijeniti stranu unosa. Na padu svi bodovi runde pripadaju drugoj ekipi.
+- Za četiri igrača boduju se dvije ekipe. Unos karata jedne ekipe automatski izračunava drugu do 162. Dodirom druge ekipe možeš promijeniti stranu unosa. Na padu svi bodovi runde, uključujući zvanja, pripadaju drugoj ekipi.
 
 Zvanja 20, 50, 100, 150, 200, Štiglja i Belot dostupna su u svim formatima. Štiglja dodaje 90 bodova. Nakon odabira Belota pritisni „Upiši” i potvrdi. Pobjednik dobiva ciljni broj bodova, a protivnicima ostaje dotadašnji zbroj. Ako su unesene karte, prikazuje se i prolazi li zvanje.
 
