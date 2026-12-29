@@ -27,7 +27,7 @@ const BelaRules = (() => {
     const scores = [...values];
     if (!passed) {
       scores[caller] = 0;
-      if (players === 4) scores[1 - caller] = values[0] + values[1];
+      if (players === 2 || players === 4) scores[1 - caller] = values.reduce((sum, value) => sum + value, 0);
     }
     return { passed, awarded: scores };
   }
